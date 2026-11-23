@@ -39,6 +39,27 @@ func TestRenderTemplateHTTP(t *testing.T) {
 	}
 }
 
+func TestRenderTemplateNoSecondOrderInjection(t *testing.T) {
+	// Single-pass replacement must not re-scan substituted parameter values for
+	// other {key} placeholders, which could otherwise break out of shellQuote.
+	for i := 0; i < 20; i++ {
+		got := renderTemplate("curl -s {url}", map[string]any{
+			"url": "{x}",
+			"x":   "a'; id #",
+		}, shellQuote)
+		if got != "curl -s '{x}'" {
+			t.Fatalf("second-order substitution occurred: %q", got)
+		}
+	}
+	gotHTTP := renderTemplate("https://x/{a}", map[string]any{
+		"a": "{b}",
+		"b": "evil",
+	}, identity)
+	if gotHTTP != "https://x/{b}" {
+		t.Fatalf("http second-order substitution occurred: %q", gotHTTP)
+	}
+}
+
 func TestScalarStr(t *testing.T) {
 	cases := []struct {
 		v    any

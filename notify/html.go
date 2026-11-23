@@ -10,6 +10,11 @@ import (
 // and enterprise mailboxes) vary wildly in their support for <style> blocks and
 // flex/grid; inline styles are the only way to render correctly everywhere.
 
+func isHTTPURL(u string) bool {
+	s := strings.ToLower(strings.TrimSpace(u))
+	return strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://")
+}
+
 // htmlSeverityColor returns the accent color for a severity, used for the left
 // color bar and the title.
 func htmlSeverityColor(severity string) string {
@@ -44,7 +49,7 @@ func htmlBody(m Message, maxRunes int) string {
 	} else if len(m.Items) > 0 {
 		b.WriteString(htmlItem(m.Items[0], true, m.limits()))
 	}
-	if m.HomeURL != "" {
+	if isHTTPURL(m.HomeURL) {
 		fmt.Fprintf(&b, `<p style="margin:16px 0 0;"><a href="%s" style="color:#1677ff;">View all on the platform</a></p>`, htmlEscapeAttr(m.HomeURL))
 	}
 	b.WriteString(`</div>`)
@@ -118,7 +123,7 @@ func htmlItem(it Item, full bool, lim Limits) string {
 	if s := OneLine(it.Summary, lim.SummaryRunes); s != "" {
 		fmt.Fprintf(&b, `<div><b>Summary</b>: %s</div>`, htmlEscape(s))
 	}
-	if it.DetailURL != "" {
+	if isHTTPURL(it.DetailURL) {
 		fmt.Fprintf(&b, `<div style="margin-top:6px;"><a href="%s" style="color:#1677ff;">View details</a></div>`, htmlEscapeAttr(it.DetailURL))
 	}
 	b.WriteString(`</div>`)

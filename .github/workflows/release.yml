@@ -12,6 +12,8 @@ permissions:
 jobs:
   # ① Frontend static export (once), reused by the cross-compiled platform builds
   frontend:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +33,8 @@ jobs:
 
   # ② Cross-compile for five platforms (with embedded frontend) + zip packaging
   binaries:
+    permissions:
+      contents: read
     needs: frontend
     runs-on: ubuntu-latest
     strategy:

@@ -84,7 +84,7 @@ services:
   php:
     image: php:8.2-fpm
     container_name: php2shell-lab
-    ports: ["9000:9000"]
+    ports: ["127.0.0.1:9000:9000"]
     volumes:
       - ./webroot:/var/www/html
       - ./php.ini:/usr/local/etc/php/php.ini
@@ -96,7 +96,7 @@ services:
   nginx:
     image: nginx:alpine
     container_name: php2shell-nginx
-    ports: ["18080:80"]
+    ports: ["127.0.0.1:18080:80"]
     volumes:
       - ./webroot:/var/www/html
       - ./nginx.conf:/etc/nginx/conf.d/default.conf

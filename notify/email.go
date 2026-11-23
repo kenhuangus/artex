@@ -51,13 +51,27 @@ func (emailChannel) Validate(cfg map[string]any) error {
 	if port <= 0 || port > 65535 {
 		return errors.New("invalid SMTP port (should be 1-65535)")
 	}
-	if cfgString(cfg, "from") == "" {
+	from := cfgString(cfg, "from")
+	if from == "" {
 		return errors.New("missing sender address")
 	}
-	if len(cfgStrings(cfg, "to")) == 0 {
+	if containsHeaderBreak(from) {
+		return errors.New("invalid sender address")
+	}
+	to := cfgStrings(cfg, "to")
+	if len(to) == 0 {
 		return errors.New("at least one recipient address is required")
 	}
+	for _, rcpt := range to {
+		if containsHeaderBreak(rcpt) {
+			return errors.New("invalid recipient address")
+		}
+	}
 	return nil
+}
+
+func containsHeaderBreak(s string) bool {
+	return strings.ContainsAny(s, "\r\n\x00")
 }
 
 func (c emailChannel) Send(ctx context.Context, cfg map[string]any, m Message) (int, error) {
@@ -217,6 +231,14 @@ func smtpReplyCode(text string) int {
 // over-long lines; second, base64 never produces a line starting with ".",
 // avoiding SMTP dot-stuffing entirely.
 func buildEmailMessage(from string, to []string, m Message) (string, error) {
+	if containsHeaderBreak(from) {
+		return "", errors.New("invalid sender address")
+	}
+	for _, rcpt := range to {
+		if containsHeaderBreak(rcpt) {
+			return "", errors.New("invalid recipient address")
+		}
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "From: %s\r\n", from)
 	fmt.Fprintf(&b, "To: %s\r\n", strings.Join(to, ", "))
